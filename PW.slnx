@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="PW.Models/PW.Models.csproj" />
+  <Project Path="PW.WebApi/PW.WebApi.csproj" />
+</Solution>
