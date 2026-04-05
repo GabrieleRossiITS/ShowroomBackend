@@ -9,7 +9,8 @@ namespace PW.WebApi.Endpoints
         public static void MapArtworksEndpoints(this IEndpointRouteBuilder route)
         {
             var group = route.MapGroup("/api/v1/artworks")
-                             .WithTags("Artworks");
+                             .WithTags("Artworks")
+                             .RequireRateLimiting("BaseRule");
 
             group.MapGet("", GetArtworksAsync)
                  .WithName("GetArtworksList")
@@ -34,17 +35,19 @@ namespace PW.WebApi.Endpoints
                 Id = artwork.Id,
                 ArchiveId = artwork.ArchiveId,
                 Title = artwork.Title,
-                Year = artwork.Year,
-                IsOriginal = artwork.IsOriginal,
-                ImageUrl = $"{baseUrl}{artwork.ImageUrl}",
                 Description = artwork.Description,
-                IsFallback = artwork.IsFallback
+                Year = artwork.Year,
+                HistoricalPeriod = artwork.HistoricalPeriod,
+                Support = artwork.Support,
+                Camera = artwork.Camera,
+                Dimensions = artwork.Dimensions,
+                ImageUrl = $"{baseUrl}{artwork.ImageUrl}"
             });
 
             return TypedResults.Ok(result);
         }
 
-        public static async Task<Results<Ok<ArtworkDetail>, NotFound>> GetArtworkByIdAsync(int id, IArtworksServices service, HttpContext context)
+        public static async Task<Results<Ok<Artwork>, NotFound>> GetArtworkByIdAsync(int id, IArtworksServices service, HttpContext context)
         {
             var lang = context.Request.Headers["Accept-Language"].FirstOrDefault() ?? "en";
             var item = await service.GetArtworkByIdAsync(id, lang);

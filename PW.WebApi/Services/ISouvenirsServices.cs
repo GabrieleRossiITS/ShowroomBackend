@@ -4,6 +4,7 @@ namespace PW.WebApi.Services
 {
     public interface ISouvenirsServices
     {
-        Task<Souvenir?> GetSouvenirByIdAsync(string id);
+        Task<IEnumerable<Souvenir>> GetSouvenirsAsync(string language = "en");
+        Task<Souvenir?> GetSouvenirByIdAsync(int id, string language = "en");
     }
 }

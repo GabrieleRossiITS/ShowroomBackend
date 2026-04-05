@@ -11,12 +11,40 @@ namespace PW.WebApi.Endpoints
             var group = route.MapGroup("/api/v1/souvenirs")
                              .WithTags("Souvenirs");
 
-            group.MapGet("{id}", GetSouvenirByIdAsync)
+            group.MapGet("", GetSouvenirsAsync)
+                 .WithName("GetSouvenirsList")
+                 .WithDescription("Get list of souvenirs");
+
+            group.MapGet("{id:int}", GetSouvenirByIdAsync)
                  .WithName("GetSouvenirById")
-                 .WithDescription("Get souvenir product details");
+                 .WithDescription("Get detailed souvenir information");
         }
 
-        public static async Task<Results<Ok<Souvenir>, NotFound>> GetSouvenirByIdAsync(string id, ISouvenirsServices service, HttpContext context)
+        public static async Task<Results<Ok<IEnumerable<Souvenir>>, NotFound>> GetSouvenirsAsync(ISouvenirsServices service, HttpContext context)
+        {
+            var items = await service.GetSouvenirsAsync();
+
+            if (items is null || !items.Any())
+                return TypedResults.NotFound();
+
+            var baseUrl = $"{context.Request.Scheme}://{context.Request.Host}";
+            var result = items.Select(souvenir => new Souvenir
+            {
+                Id = souvenir.Id,
+                Name = souvenir.Name,
+                ShortDescription = souvenir.ShortDescription,
+                FullDescription = souvenir.FullDescription,
+                Category = souvenir.Category,
+                Price = souvenir.Price,
+                InStock = souvenir.InStock,
+                QuantityAvailable = souvenir.QuantityAvailable,
+                ImageUrl = $"{baseUrl}{souvenir.ImageUrl}"
+            });
+
+            return TypedResults.Ok(result);
+        }
+
+        public static async Task<Results<Ok<Souvenir>, NotFound>> GetSouvenirByIdAsync(int id, ISouvenirsServices service, HttpContext context)
         {
             var item = await service.GetSouvenirByIdAsync(id);
 
@@ -24,7 +52,7 @@ namespace PW.WebApi.Endpoints
                 return TypedResults.NotFound();
 
             var baseUrl = $"{context.Request.Scheme}://{context.Request.Host}";
-            item.Images = item.Images.Select(img => $"{baseUrl}{img}").ToList();
+            item.ImageUrl = $"{baseUrl}{item.ImageUrl}";
 
             return TypedResults.Ok(item);
         }

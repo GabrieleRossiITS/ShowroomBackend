@@ -9,59 +9,104 @@ namespace PW.WebApi.Services
     public class ArtworksServices : IArtworksServices
     {
         public readonly string _connstr;
+        private readonly ILogger<ArtworksServices> _logger;
 
-        public ArtworksServices(IConfiguration configuration)
+        public ArtworksServices(IConfiguration configuration, ILogger<ArtworksServices> logger)
         {
             _connstr = configuration.GetConnectionString("db") ?? string.Empty;
+            _logger = logger;
         }
 
         public async Task<IEnumerable<Artwork>> GetArtworksAsync(string language = "en")
         {
+            _logger.LogInformation("Recupero lista opere d'arte in lingua: {Language}", language);
+
             using var conn = new NpgsqlConnection(_connstr);
 
             string query = """
-                SELECT
-                    a.id                      AS "Id",
-                    a.archive_id              AS "ArchiveId",
-                    COALESCE(at.title, a.title_en)  AS "Title",
-                    a.year                    AS "Year",
-                    a.is_original             AS "IsOriginal",
-                    a.image_url               AS "ImageUrl",
-                    COALESCE(at.description, a.description_en) AS "Description",
-                    CASE WHEN at.id IS NULL THEN true ELSE false END AS "IsFallback"
-                FROM public.artworks a
-                LEFT JOIN public.artwork_translations at 
-                    ON a.id = at.artwork_id AND at.language_code = @Language
-                ORDER BY a.id;
+                SELECT 
+                    a.id                                                    AS Id,
+                    a.archive_id                                            AS ArchiveId,
+                    a.year                                                  AS Year,
+                    a.image_url                                             AS ImageUrl,
+                    a.dimensions                                            AS Dimensions,
+                    COALESCE(t.title, t_en.title)                           AS Title,
+                    COALESCE(t.description, t_en.description)               AS Description,
+                    COALESCE(t.historical_period, t_en.historical_period)   AS HistoricalPeriod,
+                    COALESCE(t.support, t_en.support)                       AS Support,
+                    COALESCE(t.camera, t_en.camera)                         AS Camera
+                FROM 
+                    public.artworks a
+                LEFT JOIN 
+                    public.artwork_translations t ON a.id = t.artwork_id AND t.language_code = @LanguageCode
+                LEFT JOIN 
+                    public.artwork_translations t_en ON a.id = t_en.artwork_id AND t_en.language_code = 'en'
+                ORDER BY 
+                    a.year DESC;
                 """;
 
-            return await conn.QueryAsync<Artwork>(query, new { Language = language });
+            try
+            {
+                var result = await conn.QueryAsync<Artwork>(query, new { LanguageCode = language });
+                var count = result.Count();
+                _logger.LogInformation("Recuperate {Count} opere d'arte in lingua {Language}", count, language);
+                return result;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Errore durante il recupero della lista opere d'arte in lingua {Language}", language);
+                throw;
+            }
         }
 
-        public async Task<ArtworkDetail?> GetArtworkByIdAsync(int id, string language = "en")
+        public async Task<Artwork?> GetArtworkByIdAsync(int id, string language = "en")
         {
+            _logger.LogInformation("Recupero opera d'arte con ID: {Id} in lingua: {Language}", id, language);
+
             using var conn = new NpgsqlConnection(_connstr);
 
             string query = """
-                SELECT
-                    a.archive_id              AS "ArchiveId",
-                    COALESCE(at.title, a.title_en)  AS "Title",
-                    a.year                    AS "Year",
-                    a.is_original             AS "IsOriginal",
-                    a.image_url               AS "ImageUrl",
-                    COALESCE(at.description, a.description_en) AS "Description",
-                    a.location                AS "Context.Location",
-                    a.historical_period       AS "Context.HistoricalPeriod",
-                    a.support                 AS "TechnicalInfo.Support",
-                    a.camera                  AS "TechnicalInfo.Camera",
-                    a.dimensions              AS "TechnicalInfo.Dimensions"
-                FROM public.artworks a
-                LEFT JOIN public.artwork_translations at 
-                    ON a.id = at.artwork_id AND at.language_code = @Language
-                WHERE a.id = @Id;
+                SELECT 
+                    a.id                                                    AS Id,
+                    a.archive_id                                            AS ArchiveId,
+                    a.year                                                  AS Year,
+                    a.image_url                                             AS ImageUrl,
+                    a.dimensions                                            AS Dimensions,
+                    COALESCE(t.title, t_en.title)                           AS Title,
+                    COALESCE(t.description, t_en.description)               AS Description,
+                    COALESCE(t.historical_period, t_en.historical_period)   AS HistoricalPeriod,
+                    COALESCE(t.support, t_en.support)                       AS Support,
+                    COALESCE(t.camera, t_en.camera)                         AS Camera
+                FROM 
+                    public.artworks a
+                LEFT JOIN 
+                    public.artwork_translations t ON a.id = t.artwork_id AND t.language_code = @LanguageCode
+                LEFT JOIN 
+                    public.artwork_translations t_en ON a.id = t_en.artwork_id AND t_en.language_code = 'en'
+                WHERE 
+                    a.id = @Id;
                 """;
 
-            return await conn.QuerySingleOrDefaultAsync<ArtworkDetail>(query, new { Id = id, Language = language });
+            try
+            {
+                var result = await conn.QuerySingleOrDefaultAsync<Artwork>(query, new { Id = id, LanguageCode = language });
+
+                if (result is null)
+                {
+                    _logger.LogWarning("Opera d'arte con ID {Id} non trovata", id);
+                }
+                else
+                {
+                    _logger.LogInformation("Opera d'arte {Id} ({Title}) recuperata", id, result.Title);
+                }
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Errore durante il recupero dell'opera d'arte con ID {Id}", id);
+                throw;
+            }
         }
     }
 }

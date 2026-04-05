@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Elementi di soluzione/">
+    <File Path="docker-compose.yml" />
+  </Folder>
   <Project Path="PW.Models/PW.Models.csproj" />
   <Project Path="PW.WebApi/PW.WebApi.csproj" />
 </Solution>

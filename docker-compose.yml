@@ -1,0 +1,14 @@
+services:
+  showroom_database:
+    image: "postgres:latest"
+
+    ports:
+      - 5433:5432
+
+    environment:
+      POSTGRES_USER: showroom_user_admin
+      POSTGRES_PASSWORD: showroom_s3cr3t_pw
+      POSTGRES_DB: showroom
+
+    volumes:
+      - ./db-data/:/var/lib/postgresql/

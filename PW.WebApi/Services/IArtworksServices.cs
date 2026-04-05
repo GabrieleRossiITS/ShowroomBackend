@@ -6,6 +6,6 @@ namespace PW.WebApi.Services
     public interface IArtworksServices
     {
         Task<IEnumerable<Artwork>> GetArtworksAsync(string language = "en");
-        Task<ArtworkDetail?> GetArtworkByIdAsync(int id, string language = "en");
+        Task<Artwork?> GetArtworkByIdAsync(int id, string language = "en");
     }
 }

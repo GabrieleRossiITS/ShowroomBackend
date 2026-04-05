@@ -8,6 +8,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
 		<PackageReference Include="Dapper" Version="2.1.72" />
 		<PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.5" />
 		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.5" />
@@ -20,8 +21,30 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <Folder Include="Images\" />
-	  <Folder Include="wwwroot\" />
+	  <Folder Include="wwwroot\Images\" />
 	</ItemGroup>
+
+	<ItemGroup>
+	  <None Include="wwwroot\Images\1.jpeg" />
+	  <None Include="wwwroot\Images\10.jpg" />
+	  <None Include="wwwroot\Images\11.jpg" />
+	  <None Include="wwwroot\Images\12.jpg" />
+	  <None Include="wwwroot\Images\13.jpg" />
+	  <None Include="wwwroot\Images\14.jpg" />
+	  <None Include="wwwroot\Images\15.jpg" />
+	  <None Include="wwwroot\Images\16.jpg" />
+	  <None Include="wwwroot\Images\17.jpg" />
+	  <None Include="wwwroot\Images\18.jpg" />
+	  <None Include="wwwroot\Images\2.jpg" />
+	  <None Include="wwwroot\Images\3.jpeg" />
+	  <None Include="wwwroot\Images\4.jpg" />
+	  <None Include="wwwroot\Images\5.jpg" />
+	  <None Include="wwwroot\Images\6.jpg" />
+	  <None Include="wwwroot\Images\7.jpg" />
+	  <None Include="wwwroot\Images\8.jpg" />
+	  <None Include="wwwroot\Images\9.jpg" />
+	</ItemGroup>
+
+	<ProjectExtensions><VisualStudio><UserProperties appsettings_1json__JsonSchema="" /></VisualStudio></ProjectExtensions>
 
 </Project>

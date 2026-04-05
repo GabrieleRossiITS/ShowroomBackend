@@ -1,8 +1,15 @@
+using Dapper;
+using Microsoft.AspNetCore.RateLimiting;
 using PW.WebApi.Endpoints;
+using PW.WebApi.Handlers;
 using PW.WebApi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+//registrazione del type handler per gestire la serializzazione e deserializzazione di JsonDocument con Dapper
+SqlMapper.AddTypeHandler(new JsonDocumentTypeHandler());
+
+//configurazione CORS per permettere solo al frontend in localhost:3000 di accedere alle API
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("OnlyFrontEnd", policy =>
@@ -13,14 +20,38 @@ builder.Services.AddCors(options =>
     });
 });
 
+//regola di rate limiting per limitare le richieste a 100 al minuto per ogni client
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddFixedWindowLimiter("BaseRule", limiterOptions =>
+    {
+        limiterOptions.PermitLimit = 100;
+        limiterOptions.Window = TimeSpan.FromMinutes(1);
+        limiterOptions.QueueLimit = 0;
+    });
+    options.RejectionStatusCode = 429;
+});
+
 builder.Services.AddOpenApi();
-builder.Services.AddScoped<IExhibitionsServices, ExhibitionsServices>();
+
+// Configurazione del logging
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+if (builder.Environment.IsDevelopment())
+{
+    builder.Logging.AddDebug();
+}
+
 builder.Services.AddScoped<IArtworksServices, ArtworksServices>();
+builder.Services.AddScoped<IExhibitionsServices, ExhibitionsServices>();
 builder.Services.AddScoped<ISouvenirsServices, SouvenirsServices>();
+builder.Services.AddScoped<IUsersServices, UsersServices>();
 
 var app = builder.Build();
 
+//abilitazione CORS e rate limiting
 app.UseCors("OnlyFrontEnd");
+app.UseRateLimiter();
 
 if (app.Environment.IsDevelopment())
 {
@@ -31,38 +62,33 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+// per permettere l'accesso alle immagini statiche in wwwroot/images
 app.UseStaticFiles();
 app.UseHttpsRedirection();
 
-app.MapExhibitionsEndpoints();
-app.MapArtworksEndpoints();
-app.MapSouvenirsEndpoints();
-
-app.MapGet("/api/images/{filename}", (string filename, HttpContext context, IConfiguration config) =>
+// politica di riconoscimento dell'API key per le richieste che iniziano con /api
+app.Use(async (context, next) =>
 {
-    var expectedApiKey = config.GetValue<string>("FrontendApiKey") ?? "";
-    var providedApiKey = context.Request.Headers["X-API-KEY"].FirstOrDefault();
-
-    if (providedApiKey != expectedApiKey)
+    if (context.Request.Path.StartsWithSegments("/api"))
     {
-        return Results.Unauthorized();
+        var expectedKey = builder.Configuration.GetValue<string>("FrontendApiKey");
+        var providedKey = context.Request.Headers["X-API-KEY"].FirstOrDefault();
+
+        if (providedKey != expectedKey)
+        {
+            context.Response.StatusCode = 401;
+            await context.Response.WriteAsync("Accesso Negato");
+            return;
+        }
     }
 
-    var basePath = Path.Combine(Directory.GetCurrentDirectory(), "Images");
-    var filePath = Path.Combine(basePath, filename);
-
-    if (!filePath.StartsWith(basePath) || !File.Exists(filePath))
-    {
-        return Results.NotFound();
-    }
-
-    var provider = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
-    if (!provider.TryGetContentType(filePath, out var contentType))
-    {
-        contentType = "application/octet-stream";
-    }
-
-    return Results.File(filePath, contentType);
+    await next(context);
 });
+
+//ENDPOINTS 
+app.MapArtworksEndpoints();
+app.MapExhibitionsEndpoints();
+app.MapSouvenirsEndpoints();
+app.MapUsersEndpoints();
 
 app.Run();
